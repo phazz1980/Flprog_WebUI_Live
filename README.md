@@ -18,3 +18,11 @@ npm start
 ```bash
 npm run build
 ```
+
+## Публикация на GitHub Pages
+
+```bash
+npm run deploy
+```
+
+Страница будет доступна по адресу: `https://phazz1980.github.io/Flprog_WebUI_Live`

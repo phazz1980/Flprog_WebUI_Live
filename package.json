@@ -1,6 +1,7 @@
 {
   "name": "@flprog/live-app",
   "version": "0.1.0",
+  "homepage": "https://phazz1980.github.io/Flprog_WebUI_Live",
   "private": true,
   "dependencies": {
     "@testing-library/dom": "^10.4.1",
@@ -20,10 +21,15 @@
     "web-vitals": "^2.1.4",
     "zustand": "^5.0.11"
   },
+  "devDependencies": {
+    "gh-pages": "^6.3.0"
+  },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "test": "react-scripts test"
+    "test": "react-scripts test",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d build"
   },
   "browserslist": {
     "production": [
