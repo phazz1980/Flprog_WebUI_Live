@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/Flprog_WebUI_Live/static/css/main.1307e036.css",
+    "main.js": "/Flprog_WebUI_Live/static/js/main.a25ec0d1.js",
+    "static/js/453.028fce34.chunk.js": "/Flprog_WebUI_Live/static/js/453.028fce34.chunk.js",
+    "index.html": "/Flprog_WebUI_Live/index.html",
+    "main.1307e036.css.map": "/Flprog_WebUI_Live/static/css/main.1307e036.css.map",
+    "main.a25ec0d1.js.map": "/Flprog_WebUI_Live/static/js/main.a25ec0d1.js.map",
+    "453.028fce34.chunk.js.map": "/Flprog_WebUI_Live/static/js/453.028fce34.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.1307e036.css",
+    "static/js/main.a25ec0d1.js"
+  ]
+}
