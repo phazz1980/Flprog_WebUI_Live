@@ -7,11 +7,13 @@ interface LiveState {
   tabs: Tab[];
   activeTabId: string;
   espIp: string;
+  espPort: string;
   isConnected: boolean;
   globalMessage: string;
   globalBeepMs: number;
   globalSoundEnabled: boolean;
   setEspIp: (ip: string) => void;
+  setEspPort: (port: string) => void;
   setConnected: (status: boolean) => void;
   setCanvasConfig: (config: Partial<CanvasConfig>) => void;
   setRuntimeWidgets: (widgets: Widget[]) => void;
@@ -25,6 +27,7 @@ interface LiveState {
 
 const KEY = {
   espIp: 'live_espIp',
+  espPort: 'live_espPort',
   canvas: 'live_canvasConfig',
   tabs: 'live_tabs',
   activeTabId: 'live_activeTabId',
@@ -37,6 +40,7 @@ export const useLiveStore = create<LiveState>((set) => ({
   tabs: JSON.parse(localStorage.getItem(KEY.tabs) || '[{"id":"tab_1","name":"Tab 1"}]'),
   activeTabId: localStorage.getItem(KEY.activeTabId) || 'tab_1',
   espIp: localStorage.getItem(KEY.espIp) || '',
+  espPort: localStorage.getItem(KEY.espPort) || '80',
   isConnected: false,
   globalMessage: '',
   globalBeepMs: Number(localStorage.getItem(KEY.beepMs) || '400') || 400,
@@ -44,6 +48,10 @@ export const useLiveStore = create<LiveState>((set) => ({
   setEspIp: (espIp) => {
     set({ espIp });
     localStorage.setItem(KEY.espIp, espIp);
+  },
+  setEspPort: (espPort) => {
+    set({ espPort });
+    localStorage.setItem(KEY.espPort, espPort);
   },
   setConnected: (isConnected) => set({ isConnected }),
   setCanvasConfig: (config) => set((state) => {

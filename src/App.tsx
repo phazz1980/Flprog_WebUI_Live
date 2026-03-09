@@ -335,12 +335,14 @@ function App() {
     widgets,
     canvasConfig,
     espIp,
+    espPort,
     isConnected,
     tabs,
     activeTabId,
     globalMessage,
     globalBeepMs,
     setEspIp,
+    setEspPort,
     setConnected,
     setRuntimeWidgets,
     setTabs,
@@ -354,6 +356,20 @@ function App() {
   const [isScanning, setIsScanning] = useState(false);
   const [showLeftPanel, setShowLeftPanel] = useState(false);
   const prevSoundEnabledRef = useRef(false);
+
+  const getNormalizedPort = () => {
+    const raw = espPort.trim();
+    if (!raw) return '';
+    if (!/^\d+$/.test(raw)) return '';
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1 || value > 65535) return '';
+    return String(value);
+  };
+
+  const buildBaseUrl = (ip: string) => {
+    const normalizedPort = getNormalizedPort();
+    return normalizedPort ? `http://${ip}:${normalizedPort}` : `http://${ip}`;
+  };
 
   useEffect(() => {
     const unlock = () => {
@@ -378,7 +394,7 @@ function App() {
       for (let j = i; j < i + batchSize && j <= 254; j++) {
         const ip = `${baseIp}${j}`;
         promises.push(
-          fetch(`http://${ip}/ping`, { signal: (AbortSignal as any).timeout(1000) })
+          fetch(`${buildBaseUrl(ip)}/ping`, { signal: (AbortSignal as any).timeout(1000) })
             .then((res) => res.text())
             .then((text) => { if (text === 'ESP32-WEBUI') foundIps.push(ip); })
             .catch(() => {})
@@ -412,9 +428,14 @@ function App() {
       alert('Please enter ESP32 IP address');
       return;
     }
+    if (!getNormalizedPort()) {
+      alert('Введите корректный порт (1-65535).');
+      return;
+    }
 
     try {
-      const pingRes = await fetch(`http://${espIp}/ping`, {
+      const baseUrl = buildBaseUrl(espIp);
+      const pingRes = await fetch(`${baseUrl}/ping`, {
         signal: (AbortSignal as any).timeout(2000),
       });
       const pingText = (await pingRes.text()).trim();
@@ -423,7 +444,7 @@ function App() {
         return;
       }
 
-      const cfgRes = await fetch(`http://${espIp}/config`, {
+      const cfgRes = await fetch(`${baseUrl}/config`, {
         signal: (AbortSignal as any).timeout(5000),
       });
       const raw = await cfgRes.json();
@@ -507,20 +528,25 @@ function App() {
   };
 
   const sendToEsp = (varName: string, value: string, widgetType?: 'switch' | 'slider' | 'input') => {
-    if (!espIp) return;
+    if (!espIp || !getNormalizedPort()) return;
     const setVarName = (widgetType === 'switch' || widgetType === 'slider' || widgetType === 'input')
       ? `${varName}_out`
       : varName;
-    fetch(`http://${espIp}/set?var=${encodeURIComponent(setVarName)}&value=${encodeURIComponent(value)}`).catch(() => {});
+    fetch(`${buildBaseUrl(espIp)}/set?var=${encodeURIComponent(setVarName)}&value=${encodeURIComponent(value)}`).catch(() => {});
   };
 
   useEffect(() => {
     if (!isConnected) return;
     const interval = setInterval(async () => {
-      const { espIp: ip, widgets: ws, updateWidget: upd, globalBeepMs: beepMs } = useLiveStore.getState();
+      const { espIp: ip, widgets: ws, updateWidget: upd, globalBeepMs: beepMs, espPort: port } = useLiveStore.getState();
       if (!ip) return;
+      const normalizedPort = port.trim();
+      if (!/^\d+$/.test(normalizedPort)) return;
+      const portNumber = Number(normalizedPort);
+      if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) return;
+      const baseUrl = `http://${ip}:${portNumber}`;
       try {
-        const res = await fetch(`http://${ip}/state`, {
+        const res = await fetch(`${baseUrl}/state`, {
           signal: (AbortSignal as any).timeout(3000),
         });
         const state = await res.json();
@@ -536,7 +562,7 @@ function App() {
             upd(w.id, { text });
             const isBidi = w.type === 'switch' || w.type === 'slider' || w.type === 'input';
             if (isBidi) {
-              fetch(`http://${ip}/set?var=${encodeURIComponent(w.varName + '_out')}&value=${encodeURIComponent(text)}`).catch(() => {});
+              fetch(`${baseUrl}/set?var=${encodeURIComponent(w.varName + '_out')}&value=${encodeURIComponent(text)}`).catch(() => {});
             }
           }
         });
@@ -561,6 +587,15 @@ function App() {
       <div className={`sidebar sidebar-left ${showLeftPanel ? 'mobile-open' : 'mobile-closed'}`}>
         <h3 style={{ marginTop: 0 }}>Live Connect</h3>
         <input type="text" placeholder="192.168.1.100" value={espIp} onChange={(e) => setEspIp(e.target.value)} style={{ width: '100%', padding: '5px', marginBottom: '10px' }} />
+        <input
+          type="number"
+          min={1}
+          max={65535}
+          placeholder="80"
+          value={espPort}
+          onChange={(e) => setEspPort(e.target.value)}
+          style={{ width: '100%', padding: '5px', marginBottom: '10px' }}
+        />
         <button onClick={connectToEsp} style={{ width: '100%', padding: '10px', cursor: 'pointer', backgroundColor: isConnected ? '#ef4444' : '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', fontWeight: 'bold' }}>
           {isConnected ? 'Disconnect' : 'Connect'}
         </button>
