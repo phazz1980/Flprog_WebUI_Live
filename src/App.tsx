@@ -115,7 +115,7 @@ const startGlobalBeep = (totalDurationMs = 400, freq = 880) => {
   }
 };
 
-const HtmlInput = ({ widget, onAction, onTextChange }: { widget: Widget; onAction: any; onTextChange: (id: string, text: string) => void }) => {
+const HtmlInput = ({ widget, onAction, onTextChange, scale = 1 }: { widget: Widget; onAction: any; onTextChange: (id: string, text: string) => void; scale?: number }) => {
   const validateValue = (raw: string): { ok: boolean; error?: string } => {
     const value = raw.trim();
     switch (widget.varType) {
@@ -151,15 +151,15 @@ const HtmlInput = ({ widget, onAction, onTextChange }: { widget: Widget; onActio
       onChange={(e) => onTextChange(widget.id, e.target.value)}
       style={{
         position: 'absolute',
-        left: `${widget.x}px`,
-        top: `${widget.y}px`,
-        width: `${widget.width}px`,
-        height: `${widget.height}px`,
+        left: `${widget.x * scale}px`,
+        top: `${widget.y * scale}px`,
+        width: `${widget.width * scale}px`,
+        height: `${widget.height * scale}px`,
         boxSizing: 'border-box',
         border: '1px solid #ddd',
         borderRadius: '2px',
-        padding: '0 5px',
-        fontSize: '14px',
+        padding: `0 ${5 * scale}px`,
+        fontSize: `${14 * scale}px`,
         backgroundColor: widget.color,
         zIndex: 10,
       }}
@@ -356,6 +356,27 @@ function App() {
   const [isScanning, setIsScanning] = useState(false);
   const [showLeftPanel, setShowLeftPanel] = useState(false);
   const prevSoundEnabledRef = useRef(false);
+  const fitRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const [fitSize, setFitSize] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const measure = () => {
+      const bar = statusRef.current;
+      const barH = bar ? bar.offsetHeight + 8 : 0;
+      setFitSize({ w: el.clientWidth, h: Math.max(0, el.clientHeight - barH) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, []);
 
   const getNormalizedPort = () => {
     const raw = espPort.trim();
@@ -582,6 +603,12 @@ function App() {
     return () => clearInterval(interval);
   }, [isConnected, setGlobalMessage, setGlobalSoundEnabled]);
 
+  const scale = fitSize && fitSize.w > 0 && fitSize.h > 0
+    ? Math.max(0.1, Math.min(fitSize.w / canvasConfig.width, fitSize.h / canvasConfig.height))
+    : 1;
+  const stageW = Math.floor(canvasConfig.width * scale);
+  const stageH = Math.floor(canvasConfig.height * scale);
+
   return (
     <div className="App app-root">
       <div className={`sidebar sidebar-left ${showLeftPanel ? 'mobile-open' : 'mobile-closed'}`}>
@@ -639,23 +666,23 @@ function App() {
         </div>
         <button className="mobile-toggle mobile-toggle-left" onClick={() => setShowLeftPanel((prev) => !prev)}>☰</button>
 
-        <div style={{ width: canvasConfig.width, flexShrink: 0 }}>
+        <div className="canvas-fit" ref={fitRef}>
           <div
             className="canvas-inner"
             style={{
-              width: canvasConfig.width,
-              height: canvasConfig.height,
-              minWidth: canvasConfig.width,
-              minHeight: canvasConfig.height,
+              width: stageW,
+              height: stageH,
+              minWidth: stageW,
+              minHeight: stageH,
               backgroundColor: canvasConfig.color,
               border: '1px solid #94a3b8',
               boxSizing: 'border-box',
             }}
           >
             {widgets.filter((w) => w.type === 'input' && ((w.tabId || 'tab_1') === activeTabId)).map((w) => (
-              <HtmlInput key={`html-${w.id}`} widget={w} onAction={sendToEsp} onTextChange={(id, text) => updateWidget(id, { text })} />
+              <HtmlInput key={`html-${w.id}`} widget={w} scale={scale} onAction={sendToEsp} onTextChange={(id, text) => updateWidget(id, { text })} />
             ))}
-            <Stage width={canvasConfig.width} height={canvasConfig.height}>
+            <Stage width={stageW} height={stageH} scaleX={scale} scaleY={scale}>
               <Layer>
                 {widgets.filter((w) => (w.tabId || 'tab_1') === activeTabId).map((w) => (
                   <WidgetComponent
@@ -668,7 +695,7 @@ function App() {
               </Layer>
             </Stage>
           </div>
-          <div className="global-status-bar" style={{ width: canvasConfig.width, boxSizing: 'border-box' }}>
+          <div className="global-status-bar" ref={statusRef} style={{ width: stageW, boxSizing: 'border-box' }}>
             <span className="global-status-text">{globalMessage || ''}</span>
             {globalMessage && (
               <button
