@@ -115,6 +115,13 @@ const startGlobalBeep = (totalDurationMs = 400, freq = 880) => {
   }
 };
 
+// Firmware replies to /ping either with "ESP32-WEBUI" (old) or
+// "Flprog_WebUI\nNAME: <device name>" (new).
+const isWebUiPing = (text: string) => {
+  const t = text.trim().toLowerCase();
+  return t.endsWith('esp32-webui') || t.startsWith('flprog_webui');
+};
+
 const HtmlInput = ({ widget, onAction, onTextChange, scale = 1 }: { widget: Widget; onAction: any; onTextChange: (id: string, text: string) => void; scale?: number }) => {
   const validateValue = (raw: string): { ok: boolean; error?: string } => {
     const value = raw.trim();
@@ -417,7 +424,7 @@ function App() {
         promises.push(
           fetch(`${buildBaseUrl(ip)}/ping`, { signal: (AbortSignal as any).timeout(1000) })
             .then((res) => res.text())
-            .then((text) => { if (text === 'ESP32-WEBUI') foundIps.push(ip); })
+            .then((text) => { if (isWebUiPing(text)) foundIps.push(ip); })
             .catch(() => {})
         );
       }
@@ -460,8 +467,8 @@ function App() {
         signal: (AbortSignal as any).timeout(2000),
       });
       const pingText = (await pingRes.text()).trim();
-      if (!pingText.endsWith('ESP32-WEBUI')) {
-        alert(`Устройство ответило, но не ESP32-WEBUI. Ответ: ${pingText.slice(0, 50) || pingRes.status}`);
+      if (!isWebUiPing(pingText)) {
+        alert(`Устройство ответило, но это не Flprog WebUI. Ответ: ${pingText.slice(0, 50) || pingRes.status}`);
         return;
       }
 
