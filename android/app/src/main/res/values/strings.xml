@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FLProg WebUI Live</string>
+    <string name="title_activity_main">FLProg WebUI Live</string>
+    <string name="package_name">com.flprog.webuilive</string>
+    <string name="custom_url_scheme">com.flprog.webuilive</string>
+</resources>

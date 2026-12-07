@@ -4,6 +4,8 @@
   "homepage": "https://phazz1980.github.io/Flprog_WebUI_Live",
   "private": true,
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -22,6 +24,7 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "gh-pages": "^6.3.0"
   },
   "scripts": {
@@ -29,7 +32,9 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "deploy": "gh-pages -d build",
+    "build:android": "PUBLIC_URL=. react-scripts build && cap sync android",
+    "android:open": "cap open android"
   },
   "browserslist": {
     "production": [

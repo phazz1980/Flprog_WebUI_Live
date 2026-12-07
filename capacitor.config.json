@@ -1,0 +1,12 @@
+{
+  "appId": "com.flprog.webuilive",
+  "appName": "FLProg WebUI Live",
+  "webDir": "build",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
