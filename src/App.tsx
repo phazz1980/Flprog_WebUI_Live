@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Circle, Group, Layer as KonvaLayer, Rect, Stage as KonvaStage, Text } from 'react-konva';
 import { useLiveStore } from './store/liveStore';
 import { Tab, Widget } from './types';
+import { httpGetJson, httpGetText } from './http';
 import './App.css';
 
 const Stage = (props: any) => <KonvaStage {...props}>{props.children}</KonvaStage>;
@@ -422,8 +423,7 @@ function App() {
       for (let j = i; j < i + batchSize && j <= 254; j++) {
         const ip = `${baseIp}${j}`;
         promises.push(
-          fetch(`${buildBaseUrl(ip)}/ping`, { signal: (AbortSignal as any).timeout(1000) })
-            .then((res) => res.text())
+          httpGetText(`${buildBaseUrl(ip)}/ping`, 1000)
             .then((text) => { if (isWebUiPing(text)) foundIps.push(ip); })
             .catch(() => {})
         );
@@ -461,21 +461,18 @@ function App() {
       return;
     }
 
+    let step = '/ping';
     try {
       const baseUrl = buildBaseUrl(espIp);
-      const pingRes = await fetch(`${baseUrl}/ping`, {
-        signal: (AbortSignal as any).timeout(2000),
-      });
-      const pingText = (await pingRes.text()).trim();
+      const pingText = (await httpGetText(`${baseUrl}/ping`, 3000)).trim();
       if (!isWebUiPing(pingText)) {
-        alert(`Устройство ответило, но это не Flprog WebUI. Ответ: ${pingText.slice(0, 50) || pingRes.status}`);
+        alert(`Устройство ответило, но это не Flprog WebUI. Ответ: ${pingText.slice(0, 50) || '(пусто)'}`);
         return;
       }
 
-      const cfgRes = await fetch(`${baseUrl}/config`, {
-        signal: (AbortSignal as any).timeout(5000),
-      });
-      const raw = await cfgRes.json();
+      step = '/config';
+      const raw = await httpGetJson(`${baseUrl}/config`, 8000);
+      step = 'разбор /config';
 
       let widgetsRaw: any = raw;
       let tabsFromConfig: string[] | null = null;
@@ -547,11 +544,11 @@ function App() {
       console.error('HTTP connect error', err);
       setConnected(false);
       const msg = err?.message || String(err);
-      if (msg.includes('fetch') || msg.includes('Failed')) {
-        alert('Не удалось подключиться. Проверьте: 1) IP устройства 2) устройство в той же сети 3) перепрошейте с CORS (Generate Code заново).');
-      } else {
-        alert(`Ошибка: ${msg}`);
-      }
+      alert(
+        `Не удалось подключиться (шаг ${step}).\n` +
+        `Ошибка: ${msg}\n\n` +
+        'Проверьте: 1) IP и порт устройства 2) телефон в той же Wi-Fi сети 3) VPN на телефоне выключен.',
+      );
     }
   };
 
@@ -560,7 +557,7 @@ function App() {
     const setVarName = (widgetType === 'switch' || widgetType === 'slider' || widgetType === 'input')
       ? `${varName}_out`
       : varName;
-    fetch(`${buildBaseUrl(espIp)}/set?var=${encodeURIComponent(setVarName)}&value=${encodeURIComponent(value)}`).catch(() => {});
+    httpGetText(`${buildBaseUrl(espIp)}/set?var=${encodeURIComponent(setVarName)}&value=${encodeURIComponent(value)}`).catch(() => {});
   };
 
   useEffect(() => {
@@ -574,10 +571,7 @@ function App() {
       if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) return;
       const baseUrl = `http://${ip}:${portNumber}`;
       try {
-        const res = await fetch(`${baseUrl}/state`, {
-          signal: (AbortSignal as any).timeout(3000),
-        });
-        const state = await res.json();
+        const state = await httpGetJson(`${baseUrl}/state`, 3000);
         Object.entries(state).forEach(([varName, value]) => {
           if (varName === 'ui_message' || varName === 'sound_enabled') return;
           const w = ws.find((x: Widget) => {
@@ -590,7 +584,7 @@ function App() {
             upd(w.id, { text });
             const isBidi = w.type === 'switch' || w.type === 'slider' || w.type === 'input';
             if (isBidi) {
-              fetch(`${baseUrl}/set?var=${encodeURIComponent(w.varName + '_out')}&value=${encodeURIComponent(text)}`).catch(() => {});
+              httpGetText(`${baseUrl}/set?var=${encodeURIComponent(w.varName + '_out')}&value=${encodeURIComponent(text)}`).catch(() => {});
             }
           }
         });
